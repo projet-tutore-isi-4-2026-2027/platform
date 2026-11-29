@@ -1,0 +1,33 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: identity
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${SPRING_DATASOURCE_USERNAME:auth_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:auth_password}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+app:
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:lightway-identity}
+      access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
+      refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:5184000}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+    email-verification:
+      require-verified-on-login: ${EMAIL_VERIFICATION_REQUIRED:true}
+      token-ttl-seconds: ${EMAIL_VERIFICATION_TTL_SECONDS:86400}
+    password-reset:
+      token-ttl-seconds: ${PASSWORD_RESET_TTL_SECONDS:1800}
