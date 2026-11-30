@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Not under /api/v1: fixed well-known path read by the gateway and the other services (18.3). */
+/** Fixed well-known path, not exposed through the gateway: read by the gateway and the other services (18.3). */
 @RestController
 class JwksController {
 
