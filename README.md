@@ -1,6 +1,6 @@
 # Backend — projet tutoré ISI
 
-Architecture microservices : `api-gateway` (Spring Cloud Gateway, réactif) qui route vers `account-micro-service` (Spring MVC).
+Architecture microservices : `api-gateway` (Spring Cloud Gateway, réactif) qui valide les JWT et route vers `auth-micro-service` et `account-micro-service` (Spring MVC).
 
 ## Prérequis
 
@@ -13,17 +13,21 @@ Les images Docker ne compilent **pas** le code : elles copient un `.jar` déjà 
 
 ```bash
 cd account && ./mvnw clean package -DskipTests && cd ..
+cd auth && ./mvnw clean package -DskipTests && cd ..
 cd api-gateway && ./mvnw clean package -DskipTests && cd ..
 docker compose up -d --build
 ```
 
 - `api-gateway` → http://localhost:8080
 - `account-micro-service` → http://localhost:8081 (accessible directement, hors gateway)
+- `auth-micro-service` → http://localhost:8082 (accessible directement, hors gateway)
 
 Tester le routage complet :
 
 ```bash
-curl http://localhost:8080/api/account/ping
+curl http://localhost:8080/api/v1/accounts/ping
+# -> 401 : sans access token, la gateway refuse
+curl -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/accounts/ping
 # -> account is up
 ```
 
@@ -54,6 +58,34 @@ touch account/target/*.jar
 docker compose up -d --build
 ```
 
+## Convention des routes
+
+Le client ne parle qu'à la gateway, toujours sous `/api/v1`. Chaque service expose ses routes **sans** ce préfixe, regroupées sous le nom de sa ressource.
+
+| Route publique (client → gateway) | Service cible (interne) | Route reçue par le service | Rôle de la gateway |
+|---|---|---|---|
+| `POST /api/v1/auth/email/login` | `auth-micro-service:8080` | `POST /auth/email/login` | Retire `/api/v1` (route publique, pas de token) |
+| `GET /api/v1/accounts/ping` | `account-micro-service:8080` | `GET /accounts/ping` | Valide le JWT + retire `/api/v1` |
+| `GET /api/v1/orders/99/invoice` *(exemple)* | `billing-service` | `GET /invoices?orderId=99` | Sous-ressource routée vers un autre service (`RewritePath`) |
+| `GET /api/v1/dashboard` *(exemple)* | agrégation dans la gateway (BFF) | appels parallèles | Combine plusieurs réponses |
+
+Règles :
+
+- **Préfixe** : la gateway retire `/api/v1` avec `StripPrefix` (`parts: 2`). Un service ne déclare jamais `/api/v1` dans ses `@RequestMapping`.
+- **JWT** : la gateway valide l'access token émis par `auth` (signature via `http://auth-micro-service:8080/.well-known/jwks.json`, issuer `lightway-auth`, audience, expiration) avant de router. Seules les routes `/api/v1/auth/**` sont publiques (sauf `/api/v1/auth/logout`). L'en-tête `Authorization` est transmis tel quel au service.
+- **Sous-ressource vers un autre service** : déclarer la route spécifique **avant** la route générique de la ressource, avec un `RewritePath`, par exemple :
+
+  ```yaml
+  - id: order-invoice
+    uri: http://billing-service:8080
+    predicates:
+      - Path=/api/v1/orders/{orderId}/invoice
+    filters:
+      - RewritePath=/api/v1/orders/(?<orderId>[^/]+)/invoice, /invoices?orderId=${orderId}
+  ```
+
+- **Agrégation (BFF)** : un endpoint comme `/api/v1/dashboard` se code dans la gateway (contrôleur WebFlux qui appelle les services en parallèle avec `WebClient` et `Mono.zip`), quand les services concernés existeront.
+
 ## Configuration des routes de la gateway
 
 Dans [api-gateway/src/main/resources/application.yaml](api-gateway/src/main/resources/application.yaml) :
@@ -65,14 +97,14 @@ spring:
       server:
         webflux:
           routes:
-            - id: account-micro-service
-              uri: http://account-micro-service:8080   # nom du service Docker Compose
+            - id: accounts
+              uri: ${ACCOUNT_SERVICE_URI:http://account-micro-service:8080}   # nom du service Docker Compose
               predicates:
-                - Path=/api/account/**
+                - Path=/api/v1/accounts/**
               filters:
                 - name: StripPrefix
                   args:
-                    parts: 2   # /api/account/ping -> /ping côté account
+                    parts: 2   # /api/v1/accounts/ping -> /accounts/ping côté account
 ```
 
 ⚠️ Utilise la syntaxe `name`/`args` pour `StripPrefix` et non le raccourci `StripPrefix=2` — ce dernier ne compte pas correctement les segments dans cette version de Spring Cloud Gateway.

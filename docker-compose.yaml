@@ -42,6 +42,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/${AUTH_DB_NAME:-auth_db}
       SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-auth_user}
       SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
+      SERVER_PORT: 8080   # même port interne que les autres services (la gateway appelle auth-micro-service:8080)
     networks:
       - microservices-network
     depends_on:
@@ -65,6 +66,9 @@ services:
     container_name: api-gateway
     ports:
       - "8080:8080"
+    depends_on:
+      - auth-micro-service
+      - account-micro-service
     networks:
       - microservices-network
 
