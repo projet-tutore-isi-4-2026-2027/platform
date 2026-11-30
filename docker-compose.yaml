@@ -1,5 +1,9 @@
 services:
+  # Prod : EC2 de 908 Mo de RAM + 1 Go de swap. Chaque service a un plafond mémoire (mem_limit) ;
+  # les JVM prennent 75 % de ce plafond en heap (Dockerfile) et utilisent le SerialGC, plus économe.
   caddy:
+    restart: unless-stopped
+    mem_limit: 64m
     image: caddy:2-alpine
     container_name: caddy
     ports:
@@ -15,6 +19,8 @@ services:
       - api-gateway
 
   postgres-identity:
+    restart: unless-stopped
+    mem_limit: 128m
     image: postgres:18-alpine
     container_name: postgres-identity
     environment:
@@ -32,6 +38,8 @@ services:
       retries: 5
 
   rabbitmq:
+    restart: unless-stopped
+    mem_limit: 256m
     image: rabbitmq:4-management-alpine
     container_name: rabbitmq
     environment:
@@ -51,6 +59,8 @@ services:
       retries: 5
 
   identity-micro-service:
+    restart: unless-stopped
+    mem_limit: 384m
     build:
       context: ./identity
       dockerfile: Dockerfile
@@ -58,6 +68,7 @@ services:
     ports:
       - "8082:8080"
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-identity:5432/${IDENTITY_DB_NAME:-identity_db}
       SPRING_DATASOURCE_USERNAME: ${IDENTITY_DB_USER:-identity_user}
       SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_password}
@@ -72,6 +83,10 @@ services:
         condition: service_healthy
 
   account-micro-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
+    mem_limit: 256m
     build:
       context: ./account
       dockerfile: Dockerfile
@@ -82,12 +97,14 @@ services:
       - microservices-network
 
   postgres:
+    restart: unless-stopped
+    mem_limit: 128m
     image: postgres:18-alpine
     container_name: postgres
     environment:
       POSTGRES_DB: lightway
       POSTGRES_USER: lightway
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lightway_dev}
     ports:
       - "5433:5432"
     volumes:
@@ -102,6 +119,10 @@ services:
       retries: 10
 
   api-gateway:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
+    mem_limit: 320m
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
@@ -122,3 +143,4 @@ volumes:
   caddy_data:
   caddy_config:
   rabbitmq_data:
+  postgres_data:
