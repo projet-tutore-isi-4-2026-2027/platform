@@ -1,7 +1,7 @@
 package cm.lightway.identity.credentials.infrastructure.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -87,7 +87,7 @@ public class OutboxRelay {
                 rabbit.send(IdentityEvents.EXCHANGE, row.eventType(), toMessage(row));
                 jdbc.sql("update identity_credentials.outbox set published_at = now() where id = :id")
                         .param("id", row.id()).update();
-            } catch (AmqpException | JsonProcessingException e) {
+            } catch (AmqpException | JacksonException e) {
                 // Stop the batch: order is preserved, the rest is retried at the next tick.
                 log.warn("Outbox event {} not published yet ({})", row.id(), e.getClass().getSimpleName());
                 break;
@@ -96,7 +96,7 @@ public class OutboxRelay {
     }
 
     /** Common envelope of 21.2. */
-    private Message toMessage(OutboxRow row) throws JsonProcessingException {
+    private Message toMessage(OutboxRow row) throws JacksonException {
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("eventId", row.id().toString());
         envelope.put("eventType", row.eventType());
