@@ -1,0 +1,10 @@
+# Activated by the staging and production profile groups (19.8): one JSON object per log line.
+logging:
+  structured:
+    format:
+      console: logstash
+    json:
+      add:
+        service: auth
+  level:
+    cm.lightway: INFO
