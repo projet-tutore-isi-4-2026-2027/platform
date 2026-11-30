@@ -14,13 +14,13 @@ services:
     depends_on:
       - api-gateway
 
-  postgres-auth:
+  postgres-identity:
     image: postgres:18-alpine
-    container_name: postgres-auth
+    container_name: postgres-identity
     environment:
-      POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
-      POSTGRES_USER: ${AUTH_DB_USER:-auth_user}
-      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
+      POSTGRES_DB: ${IDENTITY_DB_NAME:-identity_db}
+      POSTGRES_USER: ${IDENTITY_DB_USER:-identity_user}
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_password}
     ports:
       - "5432:5432"
     networks:
@@ -28,6 +28,25 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-lightway}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-lightway}
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # interface de management (ne pas exposer en production)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
       timeout: 5s
       retries: 5
 
@@ -39,13 +58,17 @@ services:
     ports:
       - "8082:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/${AUTH_DB_NAME:-auth_db}
-      SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-auth_user}
-      SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-identity:5432/${IDENTITY_DB_NAME:-identity_db}
+      SPRING_DATASOURCE_USERNAME: ${IDENTITY_DB_USER:-identity_user}
+      SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_password}
+      SERVER_PORT: 8080   # même port interne que les autres services (la gateway appelle identity-micro-service:8080)
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-lightway}:${RABBITMQ_PASSWORD:-lightway}@rabbitmq:5672
     networks:
       - microservices-network
     depends_on:
-      postgres-auth:
+      postgres-identity:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   account-micro-service:
@@ -65,6 +88,9 @@ services:
     container_name: api-gateway
     ports:
       - "8080:8080"
+    depends_on:
+      - identity-micro-service
+      - account-micro-service
     networks:
       - microservices-network
 
@@ -75,3 +101,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  rabbitmq_data:

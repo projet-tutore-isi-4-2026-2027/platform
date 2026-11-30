@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/auth/email")
+@RequestMapping("/auth/email")
 class EmailAuthController {
 
     private final LoginWithEmailCodeHandler loginWithCode;
