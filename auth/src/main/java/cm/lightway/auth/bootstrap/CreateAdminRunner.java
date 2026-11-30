@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  * The password comes from an environment variable, never from an argument (arguments end up in the shell
  * history and in the process list).
  *
- *   ADMIN_INITIAL_PASSWORD='...' java -jar identity.jar --create-admin --email=admin@lightway.cm
+ *   ADMIN_INITIAL_PASSWORD='...' java -jar auth.jar --create-admin --email=admin@lightway.cm
  */
 @Component
 class CreateAdminRunner implements ApplicationRunner {
@@ -38,7 +38,7 @@ class CreateAdminRunner implements ApplicationRunner {
         List<String> emails = args.getOptionValues("email");
         String password = System.getenv("ADMIN_INITIAL_PASSWORD");
         if (emails == null || emails.isEmpty() || password == null || password.isBlank()) {
-            System.err.println("Usage: ADMIN_INITIAL_PASSWORD='...' java -jar identity.jar --create-admin --email=<address>");
+            System.err.println("Usage: ADMIN_INITIAL_PASSWORD='...' java -jar auth.jar --create-admin --email=<address>");
             exitCode = 2;
         } else {
             try {

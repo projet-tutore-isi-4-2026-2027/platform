@@ -39,7 +39,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 class SecurityConfig {
 
-    private static final String LOGOUT = "/api/v1/auth/logout";
+    private static final String LOGOUT = "/auth/logout";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder,
@@ -52,7 +52,7 @@ class SecurityConfig {
         // otherwise a client holding an expired access token could never call /auth/tokens/refresh.
         BearerTokenResolver resolver = request -> {
             String path = request.getRequestURI();
-            boolean publicAuthRoute = path.startsWith("/api/v1/auth/") && !path.equals(LOGOUT);
+            boolean publicAuthRoute = path.startsWith("/auth/") && !path.equals(LOGOUT);
             return publicAuthRoute ? null : defaultResolver.resolve(request);
         };
 
@@ -67,7 +67,7 @@ class SecurityConfig {
                         .requestMatchers(LOGOUT).authenticated()
                         .requestMatchers("/dev/**").access((authentication, context) ->
                                 new AuthorizationDecision(local)) // LocalDevController exists only in the local profile
-                        .requestMatchers("/api/v1/auth/**", "/.well-known/jwks.json", "/health/**",
+                        .requestMatchers("/auth/**", "/.well-known/jwks.json", "/health/**",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDeniedHandler))
