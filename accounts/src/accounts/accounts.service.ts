@@ -25,7 +25,7 @@ export class AccountsService {
         id: user.id,
         role: user.role,
         status: AccountStatus.ACTIVE,
-        identitySyncedAt: new Date(),
+        identitySyncedAt: new Date(0), // 1970-01-01 : on ne sait pas quand le compte a été créé dans l'identité
       })
       .orIgnore()
       .execute();

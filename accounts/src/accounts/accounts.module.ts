@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Account } from './account.entity.js';
+import { AccountsAdminService } from './accounts-admin.service.js';
 import { AccountsController } from './accounts.controller.js';
 import { AccountsService } from './accounts.service.js';
 import { AccountPhotosService } from './photos/account-photos.service.js';
@@ -14,9 +15,11 @@ import { SharpImageProcessor } from './photos/sharp-image-processor.js';
   controllers: [AccountsController],
   providers: [
     AccountsService,
+    AccountsAdminService,
     AccountPhotosService,
     { provide: PhotoStorage, useClass: S3PhotoStorage },
     { provide: ImageProcessor, useClass: SharpImageProcessor },
   ],
+    exports: [PhotoStorage],
 })
 export class AccountsModule {}
