@@ -13,7 +13,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(name = "verification_codes", schema = "identity_credentials")
+@Table(name = "verification_codes", schema = "auth_credentials")
 class VerificationCodeEntity {
 
     @Id

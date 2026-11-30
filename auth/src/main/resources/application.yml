@@ -10,9 +10,9 @@ spring:
     locale: en
     locale-resolver: fixed  # validation messages are in English, whatever the Accept-Language header
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5441}/${DB_NAME:identity_db}
-    username: ${DB_USER:identity_user}
-    password: ${DB_PASSWORD:identity_password}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5441}/${DB_NAME:auth_db}
+    username: ${DB_USER:auth_user}
+    password: ${DB_PASSWORD:auth_password}
   jpa:
     open-in-view: false
     hibernate:
@@ -23,8 +23,8 @@ spring:
   flyway:
     enabled: true
     create-schemas: true
-    schemas: identity_credentials,identity_sessions
-    default-schema: identity_credentials   # schema_history table lives here
+    schemas: auth_credentials,auth_sessions
+    default-schema: auth_credentials   # schema_history table lives here
     locations: classpath:db/migration/credentials,classpath:db/migration/sessions
   rabbitmq:
     addresses: ${RABBITMQ_URL:amqp://lightway:lightway@localhost:5672}
@@ -38,7 +38,7 @@ springdoc:
 
 lightway:
   jwt:
-    issuer: lightway-identity
+    issuer: lightway-auth
     private-key: ${JWT_PRIVATE_KEY:}
     public-key: ${JWT_PUBLIC_KEY:}
   tokens:

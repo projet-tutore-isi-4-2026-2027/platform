@@ -60,7 +60,7 @@ public class OutboxRelay {
     /** Published rows are kept 7 days for diagnosis, then purged (19.9). */
     @Scheduled(cron = "0 30 3 * * *")
     public void purge() {
-        int deleted = jdbc.sql("delete from identity_credentials.outbox where published_at < now() - interval '7 days'")
+        int deleted = jdbc.sql("delete from auth_credentials.outbox where published_at < now() - interval '7 days'")
                 .update();
         log.info("Outbox purge: {} rows deleted", deleted);
     }
@@ -69,7 +69,7 @@ public class OutboxRelay {
         List<OutboxRow> rows = jdbc.sql("""
                 select id, event_type, event_version, producer, correlation_id, causation_id,
                        payload::text as payload, occurred_at
-                from identity_credentials.outbox
+                from auth_credentials.outbox
                 where published_at is null
                 order by created_at, id
                 limit :limit
@@ -84,8 +84,8 @@ public class OutboxRelay {
 
         for (OutboxRow row : rows) {
             try {
-                rabbit.send(IdentityEvents.EXCHANGE, row.eventType(), toMessage(row));
-                jdbc.sql("update identity_credentials.outbox set published_at = now() where id = :id")
+                rabbit.send(AuthEvents.EXCHANGE, row.eventType(), toMessage(row));
+                jdbc.sql("update auth_credentials.outbox set published_at = now() where id = :id")
                         .param("id", row.id()).update();
             } catch (AmqpException | JacksonException e) {
                 // Stop the batch: order is preserved, the rest is retried at the next tick.

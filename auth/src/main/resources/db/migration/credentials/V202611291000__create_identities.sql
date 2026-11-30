@@ -1,4 +1,4 @@
-create table identity_credentials.identities (
+create table auth_credentials.identities (
     id          uuid        primary key default uuidv7(),
     role        varchar(20) not null check (role in ('DRIVER', 'ADMIN')),
     status      varchar(20) not null check (status in ('ACTIVE', 'SUSPENDED')),
@@ -7,13 +7,13 @@ create table identity_credentials.identities (
     version     bigint      not null default 0
 );
 
-create table identity_credentials.credentials (
+create table auth_credentials.credentials (
     id          uuid         primary key default uuidv7(),
-    identity_id uuid         not null references identity_credentials.identities (id) on delete cascade,
+    identity_id uuid         not null references auth_credentials.identities (id) on delete cascade,
     method      varchar(20)  not null check (method in ('PHONE', 'EMAIL', 'GOOGLE')),
     identifier  varchar(320) not null,   -- E.164 phone, lower-case e-mail or Google subject
     verified_at timestamptz,
     constraint uq_credentials_method_identifier unique (method, identifier)
 );
 
-create index idx_credentials_identity_id on identity_credentials.credentials (identity_id);
+create index idx_credentials_identity_id on auth_credentials.credentials (identity_id);

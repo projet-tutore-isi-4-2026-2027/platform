@@ -1,12 +1,12 @@
 -- Password login (e-mail), brute-force counters, and e-mail confirmation codes.
-alter table identity_credentials.credentials
+alter table auth_credentials.credentials
     add column password_hash   varchar(100),                 -- BCrypt, null for phone / Google
     add column failed_attempts integer not null default 0,
     add column locked_until    timestamptz;
 
-create table identity_credentials.email_verification_codes (
+create table auth_credentials.email_verification_codes (
     id          uuid         primary key default uuidv7(),
-    identity_id uuid         not null references identity_credentials.identities (id) on delete cascade,
+    identity_id uuid         not null references auth_credentials.identities (id) on delete cascade,
     code_hash   varchar(128) not null,   -- HMAC-SHA256, never the clear code
     issued_at   timestamptz  not null,
     expires_at  timestamptz  not null,
@@ -18,4 +18,4 @@ create table identity_credentials.email_verification_codes (
 );
 
 create index idx_email_verification_codes_identity_issued
-    on identity_credentials.email_verification_codes (identity_id, issued_at desc);
+    on auth_credentials.email_verification_codes (identity_id, issued_at desc);

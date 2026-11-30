@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "credentials", schema = "identity_credentials")
+@Table(name = "credentials", schema = "auth_credentials")
 class CredentialEntity {
 
     @Id

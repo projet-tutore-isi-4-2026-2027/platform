@@ -30,7 +30,7 @@ class LocalDevController {
     List<Map<String, Object>> outbox(@RequestParam(defaultValue = "10") int limit) {
         return jdbc.sql("""
                 select event_type, payload::text as payload, created_at, published_at is not null as published
-                from identity_credentials.outbox order by created_at desc limit :limit
+                from auth_credentials.outbox order by created_at desc limit :limit
                 """)
                 .param("limit", Math.min(Math.max(limit, 1), 50))
                 .query((rs, n) -> Map.<String, Object>of(

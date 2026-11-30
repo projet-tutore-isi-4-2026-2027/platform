@@ -1,4 +1,4 @@
-create table identity_credentials.verification_codes (
+create table auth_credentials.verification_codes (
     id           uuid         primary key default uuidv7(),
     phone_number varchar(20)  not null,
     code_hash    varchar(128) not null,   -- HMAC-SHA256, never the clear code
@@ -12,4 +12,4 @@ create table identity_credentials.verification_codes (
 );
 
 create index idx_verification_codes_phone_issued
-    on identity_credentials.verification_codes (phone_number, issued_at desc);
+    on auth_credentials.verification_codes (phone_number, issued_at desc);

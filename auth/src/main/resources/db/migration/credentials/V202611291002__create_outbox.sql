@@ -1,4 +1,4 @@
-create table identity_credentials.outbox (
+create table auth_credentials.outbox (
     id             uuid         primary key default uuidv7(),   -- becomes the eventId
     event_type     varchar(100) not null,
     event_version  integer      not null,
@@ -11,4 +11,4 @@ create table identity_credentials.outbox (
     created_at     timestamptz  not null default now()
 );
 
-create index idx_outbox_unpublished on identity_credentials.outbox (created_at) where published_at is null;
+create index idx_outbox_unpublished on auth_credentials.outbox (created_at) where published_at is null;

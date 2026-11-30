@@ -13,6 +13,6 @@ class RabbitTopologyConfig {
 
     @Bean
     TopicExchange identityEventsExchange() {
-        return new TopicExchange(IdentityEvents.EXCHANGE, true, false);
+        return new TopicExchange(AuthEvents.EXCHANGE, true, false);
     }
 }

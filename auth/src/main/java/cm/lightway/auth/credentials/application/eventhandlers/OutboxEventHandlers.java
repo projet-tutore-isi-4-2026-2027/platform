@@ -25,7 +25,7 @@ public class OutboxEventHandlers {
     /** For Accounts (creates the profile). Published once the registration is complete. */
     @EventListener
     public void on(IdentityRegistered event) {
-        outbox.append(new IntegrationEvent("identity.user.registered", 1, Map.of(
+        outbox.append(new IntegrationEvent("auth.user.registered", 1, Map.of(
                 "userId", event.userId().toString(),
                 "role", event.role().name(),
                 "loginMethod", event.loginMethod().name()), event.occurredAt()));
@@ -34,7 +34,7 @@ public class OutboxEventHandlers {
     /** For Notifications (SMS). Sensitive payload (clear code). */
     @EventListener
     public void on(VerificationCodeIssued event) {
-        outbox.append(new IntegrationEvent("identity.verification-code.requested", 1, Map.of(
+        outbox.append(new IntegrationEvent("auth.verification-code.requested", 1, Map.of(
                 "phoneNumber", event.phoneNumber(),
                 "code", event.code(),
                 "expiresAt", event.expiresAt().toString(),
@@ -44,7 +44,7 @@ public class OutboxEventHandlers {
     /** For Notifications (e-mail). Sensitive payload (clear code). */
     @EventListener
     public void on(EmailVerificationIssued event) {
-        outbox.append(new IntegrationEvent("identity.email-verification.requested", 1, Map.of(
+        outbox.append(new IntegrationEvent("auth.email-verification.requested", 1, Map.of(
                 "email", event.email(),
                 "code", event.code(),
                 "expiresAt", event.expiresAt().toString(),

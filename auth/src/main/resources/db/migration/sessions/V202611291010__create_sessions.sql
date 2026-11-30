@@ -1,4 +1,4 @@
-create table identity_sessions.sessions (
+create table auth_sessions.sessions (
     id                          uuid         primary key default uuidv7(),
     user_id                     uuid         not null,   -- no foreign key: the identity lives in another schema
     audience                    varchar(30)  not null check (audience in ('MOBILE', 'ADMIN')),
@@ -14,5 +14,5 @@ create table identity_sessions.sessions (
     version                     bigint       not null default 0
 );
 
-create index idx_sessions_user_id on identity_sessions.sessions (user_id);
-create index idx_sessions_expires_at on identity_sessions.sessions (expires_at);
+create index idx_sessions_user_id on auth_sessions.sessions (user_id);
+create index idx_sessions_expires_at on auth_sessions.sessions (expires_at);

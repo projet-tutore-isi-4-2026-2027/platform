@@ -16,7 +16,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(name = "sessions", schema = "identity_sessions")
+@Table(name = "sessions", schema = "auth_sessions")
 class SessionEntity {
 
     @Id
