@@ -31,6 +31,25 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-lightway}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-lightway}
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # interface de management (ne pas exposer en production)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   auth-micro-service:
     build:
       context: ./auth
@@ -43,10 +62,13 @@ services:
       SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-auth_user}
       SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
       SERVER_PORT: 8080   # même port interne que les autres services (la gateway appelle auth-micro-service:8080)
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-lightway}:${RABBITMQ_PASSWORD:-lightway}@rabbitmq:5672
     networks:
       - microservices-network
     depends_on:
       postgres-auth:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   account-micro-service:
@@ -79,3 +101,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  rabbitmq_data:
