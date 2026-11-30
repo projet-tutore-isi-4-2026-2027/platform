@@ -24,8 +24,8 @@ spring:
           # StripPrefix (parts: 2) retire "/api/v1". Les routes plus spécifiques (sous-ressources
           # routées vers un autre service, avec RewritePath) doivent être déclarées AVANT la route générique.
           routes:
-            - id: auth
-              uri: ${AUTH_SERVICE_URI:http://auth-micro-service:8080}
+            - id: identity
+              uri: ${IDENTITY_SERVICE_URI:http://identity-micro-service:8080}
               predicates:
                 - Path=/api/v1/auth/**
               filters:
@@ -41,9 +41,9 @@ spring:
                   args:
                     parts: 2
 
-# Validation des access tokens émis par le service auth
+# Validation des access tokens émis par le service identity
 gateway:
   jwt:
-    jwk-set-uri: ${AUTH_JWKS_URI:http://auth-micro-service:8080/.well-known/jwks.json}
-    issuer: lightway-auth
+    jwk-set-uri: ${IDENTITY_JWKS_URI:http://identity-micro-service:8080/.well-known/jwks.json}
+    issuer: lightway-identity
     audiences: lightway-mobile,lightway-admin

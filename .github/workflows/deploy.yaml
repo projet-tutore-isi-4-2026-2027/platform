@@ -18,6 +18,6 @@ jobs:
             cd ~/backend
             git pull
             cd account && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
-            cd auth && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
+            cd identity && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
             cd api-gateway && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
             docker compose up -d --build

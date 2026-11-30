@@ -1,6 +1,6 @@
 # Backend — projet tutoré ISI
 
-Architecture microservices : `api-gateway` (Spring Cloud Gateway, réactif) qui valide les JWT et route vers `auth-micro-service` et `account-micro-service` (Spring MVC).
+Architecture microservices : `api-gateway` (Spring Cloud Gateway, réactif) qui valide les JWT et route vers `identity-micro-service` et `account-micro-service` (Spring MVC).
 
 ## Prérequis
 
@@ -13,14 +13,14 @@ Les images Docker ne compilent **pas** le code : elles copient un `.jar` déjà 
 
 ```bash
 cd account && ./mvnw clean package -DskipTests && cd ..
-cd auth && ./mvnw clean package -DskipTests && cd ..
+cd identity && ./mvnw clean package -DskipTests && cd ..
 cd api-gateway && ./mvnw clean package -DskipTests && cd ..
 docker compose up -d --build
 ```
 
 - `api-gateway` → http://localhost:8080
 - `account-micro-service` → http://localhost:8081 (accessible directement, hors gateway)
-- `auth-micro-service` → http://localhost:8082 (accessible directement, hors gateway)
+- `identity-micro-service` → http://localhost:8082 (accessible directement, hors gateway)
 
 Tester le routage complet :
 
@@ -64,7 +64,7 @@ Le client ne parle qu'à la gateway, toujours sous `/api/v1`. Chaque service exp
 
 | Route publique (client → gateway) | Service cible (interne) | Route reçue par le service | Rôle de la gateway |
 |---|---|---|---|
-| `POST /api/v1/auth/email/login` | `auth-micro-service:8080` | `POST /auth/email/login` | Retire `/api/v1` (route publique, pas de token) |
+| `POST /api/v1/auth/email/login` | `identity-micro-service:8080` | `POST /auth/email/login` | Retire `/api/v1` (route publique, pas de token) |
 | `GET /api/v1/accounts/ping` | `account-micro-service:8080` | `GET /accounts/ping` | Valide le JWT + retire `/api/v1` |
 | `GET /api/v1/orders/99/invoice` *(exemple)* | `billing-service` | `GET /invoices?orderId=99` | Sous-ressource routée vers un autre service (`RewritePath`) |
 | `GET /api/v1/dashboard` *(exemple)* | agrégation dans la gateway (BFF) | appels parallèles | Combine plusieurs réponses |
@@ -72,7 +72,7 @@ Le client ne parle qu'à la gateway, toujours sous `/api/v1`. Chaque service exp
 Règles :
 
 - **Préfixe** : la gateway retire `/api/v1` avec `StripPrefix` (`parts: 2`). Un service ne déclare jamais `/api/v1` dans ses `@RequestMapping`.
-- **JWT** : la gateway valide l'access token émis par `auth` (signature via `http://auth-micro-service:8080/.well-known/jwks.json`, issuer `lightway-auth`, audience, expiration) avant de router. Seules les routes `/api/v1/auth/**` sont publiques (sauf `/api/v1/auth/logout`). L'en-tête `Authorization` est transmis tel quel au service.
+- **JWT** : la gateway valide l'access token émis par `identity` (signature via `http://identity-micro-service:8080/.well-known/jwks.json`, issuer `lightway-identity`, audience, expiration) avant de router. Seules les routes `/api/v1/auth/**` sont publiques (sauf `/api/v1/auth/logout`). L'en-tête `Authorization` est transmis tel quel au service.
 - **Sous-ressource vers un autre service** : déclarer la route spécifique **avant** la route générique de la ressource, avec un `RewritePath`, par exemple :
 
   ```yaml
