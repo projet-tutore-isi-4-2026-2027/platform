@@ -1,0 +1,10 @@
+# Local development only.
+lightway:
+  verification:
+    pepper: local-dev-pepper-do-not-use-elsewhere
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+  level:
+    cm.lightway: DEBUG
