@@ -48,6 +48,40 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+  postgres-auth:
+    image: postgres:18-alpine
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
+      POSTGRES_USER: ${AUTH_DB_USER:-auth_user}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
+    ports:
+      - "5432:5432"
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  identity-micro-service:
+    build:
+      context: ./identity
+      dockerfile: Dockerfile
+    container_name: identity-micro-service
+    ports:
+      - "8082:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/${AUTH_DB_NAME:-auth_db}
+      SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER:-auth_user}
+      SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
+    networks:
+      - microservices-network
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+
   account-micro-service:
     build:
       context: ./account
@@ -87,6 +121,7 @@ services:
       - "8080:8080"
     networks:
       - microservices-network
+
 networks:
   microservices-network:
     driver: bridge
