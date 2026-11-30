@@ -59,6 +59,26 @@ services:
     networks:
       - microservices-network
 
+  postgres:
+    image: postgres:18-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: lightway
+      POSTGRES_USER: lightway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lightway -d lightway"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api-gateway:
     build:
       context: ./api-gateway
@@ -79,3 +99,7 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  postgres_data:
+  minio_data:
+  rabbitmq_data:
+
