@@ -1,0 +1,20 @@
+# Dépendances et build
+node_modules/
+dist/
+
+# Secrets : ne jamais envoyer sur GitHub
+.env
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Tests
+coverage/
