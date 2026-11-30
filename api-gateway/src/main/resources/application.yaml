@@ -5,12 +5,45 @@ spring:
     gateway:
       server:
         webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "https://mon-projet.vercel.app" # TODO: remplacer par ta vraie URL Vercel
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - PATCH
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+          # Convention : route publique /api/v1/<ressource>/** -> service interne /<ressource>/**
+          # StripPrefix (parts: 2) retire "/api/v1". Les routes plus spécifiques (sous-ressources
+          # routées vers un autre service, avec RewritePath) doivent être déclarées AVANT la route générique.
           routes:
-            - id: account-micro-service
-              uri: http://account-micro-service:8080
+            - id: auth
+              uri: ${AUTH_SERVICE_URI:http://auth-micro-service:8080}
               predicates:
-                - Path=/api/account/**
+                - Path=/api/v1/auth/**
               filters:
                 - name: StripPrefix
                   args:
                     parts: 2
+            - id: accounts
+              uri: ${ACCOUNT_SERVICE_URI:http://account-micro-service:8080}
+              predicates:
+                - Path=/api/v1/accounts/**
+              filters:
+                - name: StripPrefix
+                  args:
+                    parts: 2
+
+# Validation des access tokens émis par le service auth
+gateway:
+  jwt:
+    jwk-set-uri: ${AUTH_JWKS_URI:http://auth-micro-service:8080/.well-known/jwks.json}
+    issuer: lightway-auth
+    audiences: lightway-mobile,lightway-admin
