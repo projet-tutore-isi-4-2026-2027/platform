@@ -1,9 +1,9 @@
-import type { Channel } from './notification.js';
+import type { Channel } from '../common/channel.js';
 
-/** +237690123456 -> +237 6** *** 456 (keeps the country code, the first digit and the last 3). */
+/** +237690123456 -> +237 6** *** 456 (country code, first digit and last 3 digits are kept). */
 export function maskPhoneNumber(phone: string): string {
-  const match = /^\+(237)(\d)(\d*)(\d{3})$/.exec(phone);
-  if (match) return `+${match[1]} ${match[2]}** *** ${match[4]}`;
+  const cameroon = /^\+(237)(\d)\d*(\d{3})$/.exec(phone);
+  if (cameroon) return `+${cameroon[1]} ${cameroon[2]}** *** ${cameroon[3]}`;
   const digits = phone.replace(/\D/g, '');
   return digits.length <= 3
     ? '***'
@@ -13,8 +13,7 @@ export function maskPhoneNumber(phone: string): string {
 /** marie.ngo@example.com -> m***@example.com */
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
-  if (at <= 0) return '***';
-  return `${email[0]}***${email.slice(at)}`;
+  return at <= 0 ? '***' : `${email[0]}***${email.slice(at)}`;
 }
 
 export function maskRecipient(channel: Channel, recipient: string): string {

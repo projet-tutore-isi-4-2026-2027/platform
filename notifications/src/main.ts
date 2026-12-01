@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './bootstrap/app.module.js';
-import { loadConfig } from './bootstrap/config.js';
+import { loadConfig } from './bootstrap/config/load-config.js';
 
 const LEVELS: LogLevel[] = [
   'fatal',

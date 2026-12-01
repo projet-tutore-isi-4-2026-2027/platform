@@ -1,13 +1,13 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { IdentityEventsConsumer } from '../messaging/identity-events.consumer.js';
+import { RabbitMqConnection } from '../messaging/rabbitmq/rabbitmq.connection.js';
 
-/** The only HTTP routes of the service (auth spec 8): reachable on the internal network only. */
+/** The only HTTP routes of the service (auth spec 8), reachable on the internal network only. */
 @Controller('health')
 export class HealthController {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly consumer: IdentityEventsConsumer,
+    private readonly rabbitMq: RabbitMqConnection,
   ) {}
 
   @Get('live')
@@ -15,16 +15,15 @@ export class HealthController {
     return { status: 'UP' };
   }
 
-  /** Ready = database answers AND connected to RabbitMQ. */
+  /** Ready = the database answers AND RabbitMQ is connected. */
   @Get('ready')
   async ready() {
     const checks = {
       database: await this.databaseUp(),
-      rabbitmq: this.consumer.isConnected(),
+      rabbitmq: this.rabbitMq.isConnected(),
     };
-    if (!checks.database || !checks.rabbitmq) {
+    if (!checks.database || !checks.rabbitmq)
       throw new ServiceUnavailableException({ status: 'DOWN', checks });
-    }
     return { status: 'UP', checks };
   }
 

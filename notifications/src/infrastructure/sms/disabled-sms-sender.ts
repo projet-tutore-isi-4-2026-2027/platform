@@ -1,13 +1,11 @@
 import { Logger } from '@nestjs/common';
-import { PermanentDeliveryError } from '../../application/ports/delivery-errors.js';
-import {
-  SmsSender,
-  type SendReceipt,
-} from '../../application/ports/sms-sender.port.js';
+import { PermanentDeliveryError } from '../../application/errors/permanent-delivery.error.js';
+import type { SendReceipt } from '../../application/ports/send-receipt.js';
+import { SmsSender } from '../../application/ports/sms-sender.port.js';
 
 /**
  * SMS_PROVIDER=disabled: no provider is plugged yet. Nothing leaves the service; the delivery is recorded
- * as FAILED (SMS_PROVIDER_DISABLED) so that the history shows it, and the message is not retried.
+ * as FAILED (SMS_PROVIDER_DISABLED) and the message is not retried.
  */
 export class DisabledSmsSender extends SmsSender {
   readonly name = 'disabled';

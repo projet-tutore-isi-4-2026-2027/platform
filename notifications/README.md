@@ -25,20 +25,52 @@ Règles appliquées :
 - **Historique** dans `deliveries` : jamais le code, le lien ni le texte ; le destinataire est masqué (`+237 6** *** 456`, `m***@example.com`).
 - Le contrat consommé est **celui que publie identity aujourd'hui** (voir `src/presentation/messaging/identity-events.ts`).
 
-## Arborescence (modèle allégé)
+## Arborescence (modèle allégé, un fichier = une responsabilité)
 
 ```
 src/
- ├── application/      cas d'utilisation (send-notification.use-case.ts) et ports (sms-sender, email-sender,
- │                     template-renderer, delivery-store, clock)
- ├── infrastructure/   adaptateurs : sms/ (disabled, console), email/ (SMTP), templates/, persistence/ (TypeORM, migrations)
- ├── presentation/     messaging/ (consommateur RabbitMQ, contrat identity), http/ (santé)
- ├── bootstrap/        configuration (zod), base, assemblage des ports et des adaptateurs
+ ├── application/                         règles d'envoi, sans technique
+ │    ├── commands/                       un dossier par cas d'utilisation (@nestjs/cqrs)
+ │    │    ├── send-sms-verification-code/     *.command.ts + *.handler.ts (+ spec)
+ │    │    └── send-email-verification-code/   *.command.ts + *.handler.ts (+ spec)
+ │    ├── delivery/                       briques partagées par les cas d'utilisation
+ │    │    ├── process-once.service.ts         une seule fois par eventId (verrou + inbox)
+ │    │    ├── delivery-journal.service.ts     enregistre l'issue d'un envoi + log
+ │    │    ├── delivery.ts / delivery-record.ts  ligne d'historique (SENT, FAILED, EXPIRED)
+ │    │    ├── code-validity.ts                code expiré ? minutes restantes
+ │    │    └── recipient-mask.ts               +237 6** *** 456, m***@example.com
+ │    ├── ports/                          sms-sender, email-sender, template-renderer,
+ │    │                                   delivery-repository, event-lock, clock
+ │    ├── errors/                         temporary / permanent delivery, template not found
+ │    └── common/                         channel, locale, template-name, send-outcome
+ ├── infrastructure/                      adaptateurs des ports
+ │    ├── sms/                            disabled (défaut), console (dev)
+ │    ├── email/                          smtp-email-sender, smtp-error-mapper, smtp-settings
+ │    ├── templates/                      file-template-renderer, template-file-loader, placeholder-interpolator
+ │    ├── persistence/                    entities/, delivery.mapper, typeorm-delivery.repository,
+ │    │                                   postgres-event-lock, migrations/
+ │    └── clock/
+ ├── presentation/                        points d'entrée
+ │    ├── messaging/
+ │    │    ├── contracts/                 enveloppe et payload de chaque événement d'identity (zod)
+ │    │    ├── identity-event.mapper.ts   événement -> commande
+ │    │    ├── identity-events.dispatcher.ts   octets reçus -> CommandBus
+ │    │    ├── identity-events.consumer.ts     abonnement à la file, ack, remise en file
+ │    │    └── rabbitmq/                  connexion, topologie (files), politique d'échec
+ │    └── http/health.controller.ts
+ ├── bootstrap/                           config/ (schéma des variables), database.config,
+ │                                        modules/ (assemblage ports -> adaptateurs), app.module
  └── main.ts
+test/  architecture.spec.ts (dependency-cruiser), fakes/ (doublures des ports)
 templates/<gabarit>/<locale>.sms.txt | .subject.txt + .txt + .html   (fr et en, repli sur fr)
 ```
 
-Les règles de dépendance sont vérifiées par `test/architecture.spec.ts` (dependency-cruiser).
+Règles vérifiées par `test/architecture.spec.ts` : `application` ne dépend ni de l'infrastructure, ni de la
+présentation, ni d'une librairie technique ; un cas d'utilisation n'appelle jamais un autre ; la présentation
+ne parle qu'à l'application ; pas de dépendance circulaire.
+
+Ajouter un type de notification = un événement dans `presentation/messaging/contracts/`, sa ligne dans
+`identity-event.mapper.ts`, un dossier dans `application/commands/` et ses gabarits dans `templates/`.
 
 ## SMS : brancher un fournisseur
 
@@ -50,7 +82,7 @@ Pour un vrai fournisseur (Twilio, Africa's Talking, Orange SMS API…) :
 1. créer `src/infrastructure/sms/<fournisseur>-sms-sender.ts` qui étend `SmsSender` ;
 2. traduire ses erreurs en `TemporaryDeliveryError` (délai, réseau, 5xx, limite de débit) ou `PermanentDeliveryError` (numéro invalide, refus) ;
 3. utiliser `message.reference` (l'eventId) comme référence client / clé d'idempotence si le fournisseur le permet ;
-4. ajouter son nom à `SMS_PROVIDER` dans `src/bootstrap/config.ts` et le sélectionner dans `src/bootstrap/app.module.ts`.
+4. ajouter son nom à `SMS_PROVIDER` dans `src/bootstrap/config/env.schema.ts` et le sélectionner dans `src/bootstrap/modules/senders.providers.ts`.
 
 ## E-mails
 

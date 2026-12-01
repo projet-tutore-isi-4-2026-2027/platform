@@ -20,6 +20,13 @@ module.exports = {
       to: { path: 'node_modules/(typeorm|pg|amqplib|amqp-connection-manager|nodemailer|@nestjs/typeorm)/' },
     },
     {
+      name: 'use-cases-are-independent',
+      comment: 'a use case never calls another one: shared logic goes to application/delivery',
+      severity: 'error',
+      from: { path: '^src/application/commands/([^/]+)/' },
+      to: { path: '^src/application/commands/', pathNot: '^src/application/commands/$1/' },
+    },
+    {
       name: 'infrastructure-does-not-know-presentation',
       severity: 'error',
       from: { path: '^src/infrastructure' },
