@@ -30,13 +30,29 @@ jobs:
             (cd "$service" && ./mvnw -B -q clean package)
           done
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: notifications/package-lock.json
+
+      # Service Node : tests (unitaires + architecture), lint et build ici ; l'image ne fait que copier dist/
+      - name: Build and test notifications
+        working-directory: notifications
+        run: |
+          set -e
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm test
+          npm run build
+
       - name: Copy the jars to the EC2
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "account/target/*.jar,identity/target/*.jar,api-gateway/target/*.jar"
+          source: "account/target/*.jar,identity/target/*.jar,api-gateway/target/*.jar,notifications/dist"
           target: "~/backend"
 
       - name: Restart the stack

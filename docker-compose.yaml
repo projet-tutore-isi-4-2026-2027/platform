@@ -118,6 +118,73 @@ services:
       timeout: 3s
       retries: 10
 
+  postgres-notifications:
+    image: postgres:18-alpine
+    container_name: postgres-notifications
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: ${NOTIFICATIONS_DB_NAME:-notifications_db}
+      POSTGRES_USER: ${NOTIFICATIONS_DB_USER:-notifications_user}
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_password}
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_notifications_data:/var/lib/postgresql
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Faux serveur SMTP pour le développement : http://localhost:8025 affiche les e-mails envoyés.
+  # Démarré seulement avec « docker compose --profile local up » ; en production, SMTP_* pointe vers Brevo.
+  mailpit:
+    image: axllent/mailpit:v1.32
+    container_name: mailpit
+    profiles: ["local"]
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - microservices-network
+
+  # Envoi des SMS et des e-mails à partir des événements d'identity (aucune route publique)
+  notifications-micro-service:
+    build:
+      context: ./notifications
+      dockerfile: Dockerfile
+    container_name: notifications-micro-service
+    restart: unless-stopped
+    mem_limit: 160m
+    ports:
+      - "8083:8083"
+    environment:
+      NODE_ENV: ${NOTIFICATIONS_NODE_ENV:-production}
+      PORT: 8083
+      DB_HOST: postgres-notifications
+      DB_PORT: 5432
+      DB_NAME: ${NOTIFICATIONS_DB_NAME:-notifications_db}
+      DB_USER: ${NOTIFICATIONS_DB_USER:-notifications_user}
+      DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_password}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-lightway}:${RABBITMQ_PASSWORD:-lightway}@rabbitmq:5672
+      SMS_PROVIDER: ${SMS_PROVIDER:-disabled}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-LightWay <no-reply@lightway.cm>}
+    networks:
+      - microservices-network
+    depends_on:
+      postgres-notifications:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   api-gateway:
     restart: unless-stopped
     environment:
@@ -143,4 +210,5 @@ volumes:
   caddy_data:
   caddy_config:
   rabbitmq_data:
+  postgres_notifications_data:
   postgres_data:
