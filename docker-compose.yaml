@@ -1,5 +1,9 @@
 services:
+  # Prod : EC2 de 908 Mo de RAM + 1 Go de swap. Chaque service a un plafond mémoire (mem_limit) ;
+  # les JVM prennent 75 % de ce plafond en heap (Dockerfile) et utilisent le SerialGC, plus économe.
   caddy:
+    restart: unless-stopped
+    mem_limit: 64m
     image: caddy:2-alpine
     container_name: caddy
     ports:
@@ -15,6 +19,8 @@ services:
       - api-gateway
 
   postgres-identity:
+    restart: unless-stopped
+    mem_limit: 128m
     image: postgres:18-alpine
     container_name: postgres-identity
     environment:
@@ -32,6 +38,8 @@ services:
       retries: 5
 
   rabbitmq:
+    restart: unless-stopped
+    mem_limit: 256m
     image: rabbitmq:4-management-alpine
     container_name: rabbitmq
     environment:
@@ -51,6 +59,8 @@ services:
       retries: 5
 
   identity-micro-service:
+    restart: unless-stopped
+    mem_limit: 384m
     build:
       context: ./identity
       dockerfile: Dockerfile
@@ -58,6 +68,7 @@ services:
     ports:
       - "8082:8080"
     environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-identity:5432/${IDENTITY_DB_NAME:-identity_db}
       SPRING_DATASOURCE_USERNAME: ${IDENTITY_DB_USER:-identity_user}
       SPRING_DATASOURCE_PASSWORD: ${IDENTITY_DB_PASSWORD:-identity_password}
@@ -72,6 +83,10 @@ services:
         condition: service_healthy
 
   account-micro-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
+    mem_limit: 256m
     build:
       context: ./account
       dockerfile: Dockerfile
@@ -82,12 +97,14 @@ services:
       - microservices-network
 
   postgres:
+    restart: unless-stopped
+    mem_limit: 128m
     image: postgres:18-alpine
     container_name: postgres
     environment:
       POSTGRES_DB: lightway
       POSTGRES_USER: lightway
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lightway_dev}
     ports:
       - "5433:5432"
     volumes:
@@ -101,7 +118,78 @@ services:
       timeout: 3s
       retries: 10
 
+  postgres-notifications:
+    image: postgres:18-alpine
+    container_name: postgres-notifications
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      POSTGRES_DB: ${NOTIFICATIONS_DB_NAME:-notifications_db}
+      POSTGRES_USER: ${NOTIFICATIONS_DB_USER:-notifications_user}
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_password}
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_notifications_data:/var/lib/postgresql
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Faux serveur SMTP pour le développement : http://localhost:8025 affiche les e-mails envoyés.
+  # Démarré seulement avec « docker compose --profile local up » ; en production, SMTP_* pointe vers Brevo.
+  mailpit:
+    image: axllent/mailpit:v1.32
+    container_name: mailpit
+    profiles: ["local"]
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - microservices-network
+
+  # Envoi des SMS et des e-mails à partir des événements d'identity (aucune route publique)
+  notifications-micro-service:
+    build:
+      context: ./notifications
+      dockerfile: Dockerfile
+    container_name: notifications-micro-service
+    restart: unless-stopped
+    mem_limit: 160m
+    ports:
+      - "8083:8083"
+    environment:
+      NODE_ENV: ${NOTIFICATIONS_NODE_ENV:-production}
+      PORT: 8083
+      DB_HOST: postgres-notifications
+      DB_PORT: 5432
+      DB_NAME: ${NOTIFICATIONS_DB_NAME:-notifications_db}
+      DB_USER: ${NOTIFICATIONS_DB_USER:-notifications_user}
+      DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:-notifications_password}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-lightway}:${RABBITMQ_PASSWORD:-lightway}@rabbitmq:5672
+      SMS_PROVIDER: ${SMS_PROVIDER:-disabled}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-LightWay <no-reply@lightway.cm>}
+    networks:
+      - microservices-network
+    depends_on:
+      postgres-notifications:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   api-gateway:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:+UseSerialGC -Xss512k"
+    mem_limit: 320m
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
@@ -122,3 +210,5 @@ volumes:
   caddy_data:
   caddy_config:
   rabbitmq_data:
+  postgres_notifications_data:
+  postgres_data:

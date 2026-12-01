@@ -1,0 +1,11 @@
+Bonjour,
+
+Pour confirmer votre adresse e-mail sur LightWay, saisissez ce code dans l'application :
+
+    {code}
+
+Ce code est valable {expiresInMinutes} minutes. Ne le communiquez à personne.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.
+
+L'équipe LightWay

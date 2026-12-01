@@ -22,3 +22,6 @@ target/
 # Clés SSH générées localement (ne jamais commit de clé privée)
 deploy_key
 deploy_key.pub
+
+# Variables locales (secrets) : jamais versionnées
+.env

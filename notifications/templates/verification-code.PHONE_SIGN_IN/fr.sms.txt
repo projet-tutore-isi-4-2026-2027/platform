@@ -1,0 +1,1 @@
+LightWay : votre code de connexion est {code}. Il expire dans {expiresInMinutes} minutes. Ne le communiquez à personne.

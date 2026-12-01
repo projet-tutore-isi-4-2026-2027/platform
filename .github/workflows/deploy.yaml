@@ -4,20 +4,70 @@ on:
   push:
     branches: [main]
 
+# Un seul déploiement à la fois : un push pendant un déploiement attend la fin du précédent.
+concurrency:
+  group: deploy-ec2
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy over SSH
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Les jars sont construits ici (et les tests lancés), plus sur l'EC2 :
+      # Maven sur une machine de 908 Mo se faisait tuer par l'OOM killer et faisait tomber les services.
+      - name: Build and test the jars
+        run: |
+          set -e
+          for service in account identity api-gateway; do
+            (cd "$service" && ./mvnw -B -q clean package)
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: notifications/package-lock.json
+
+      # Service Node : tests (unitaires + architecture), lint et build ici ; l'image ne fait que copier dist/
+      - name: Build and test notifications
+        working-directory: notifications
+        run: |
+          set -e
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm test
+          npm run build
+
+      - name: Copy the jars to the EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "account/target/*.jar,identity/target/*.jar,api-gateway/target/*.jar,notifications/dist"
+          target: "~/backend"
+
+      - name: Restart the stack
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
             cd ~/backend
-            git pull
-            cd account && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
-            cd identity && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
-            cd api-gateway && ./mvnw clean package -DskipTests && touch target/*.jar && cd ..
-            docker compose up -d --build
+            git pull --ff-only
+            # mtime fixe des jars Spring Boot : on force Docker à voir qu'ils ont changé (voir README)
+            touch account/target/*.jar identity/target/*.jar api-gateway/target/*.jar
+            docker compose up -d --build --remove-orphans
+            # Disque de 6,7 Go : on supprime les anciennes images et le cache de build
+            docker image prune -f
+            docker builder prune -f
