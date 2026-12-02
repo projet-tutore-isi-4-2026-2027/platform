@@ -29,40 +29,11 @@ services:
     networks:
       - microservices-network
     restart: unless-stopped
-  rabbitmq:
-    image: rabbitmq:4-management-alpine
-    container_name: rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
-    ports:
-      - "127.0.0.1:5672:5672"
-      - "127.0.0.1:15672:15672"
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-    networks:
-      - microservices-network
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-  account-micro-service:
-    build:
-      context: ./account
-      dockerfile: Dockerfile
-    container_name: account-micro-service
-    ports:
-      - "8081:8080"
-    networks:
-      - microservices-network
-
-  postgres:
+  postgres-account:
     image: postgres:18-alpine
-    container_name: postgres
+    container_name: postgres-account
     environment:
-      POSTGRES_DB: lightway
+      POSTGRES_DB: postgres-account
       POSTGRES_USER: lightway
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
@@ -73,7 +44,7 @@ services:
     networks:
       - microservices-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lightway -d lightway"]
+      test: ["CMD-SHELL", "pg_isready -U lightway -d postgres-account"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -96,5 +67,4 @@ volumes:
   caddy_config:
   postgres_data:
   minio_data:
-  rabbitmq_data:
 

@@ -3,6 +3,10 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+
+# Secrets : ne jamais envoyer sur GitHub
+.env
+
 # IDE
 .idea/
 *.iws
@@ -18,6 +22,7 @@ target/
 
 # Logs
 *.log
+
 
 # Clés SSH générées localement (ne jamais commit de clé privée)
 deploy_key

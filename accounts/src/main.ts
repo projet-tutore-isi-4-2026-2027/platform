@@ -3,9 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
-import { AppModule } from './app.module.js';
-import { ProblemDetailsFilter } from './common/errors/problem-details.filter.js';
-import { validationExceptionFactory } from './common/errors/validation-exception.factory.js';
+import { AppModule } from './bootstrap/config/app.module.js';
+import { ProblemDetailsFilter } from './shared/presentation/filters/problem-details.filter.js';
+import { validationExceptionFactory } from './shared/presentation/filters/validation-exception.factory.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -34,4 +34,7 @@ async function bootstrap() {
   const port = Number(app.get(ConfigService).get('PORT', '8082'));
   await app.listen(port);
 }
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('Failed to bootstrap accounts service', error);
+  process.exitCode = 1;
+});
